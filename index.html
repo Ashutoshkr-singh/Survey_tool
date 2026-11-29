@@ -430,7 +430,8 @@ const CONFIG = {
 // ?test = a sandbox for reviewing: nothing is sent and it keeps its own
 // progress, so trying the survey never adds a fake response.
 const TEST_MODE = /[?&]test\b/.test(location.search);
-if (TEST_MODE) { CONFIG.supabaseUrl = ''; CONFIG.sheetsWebAppUrl = ''; }
+// Supabase stays connected for READING the comparison stats; every write is blocked below.
+if (TEST_MODE) { CONFIG.sheetsWebAppUrl = ''; }
 
 const isConfigured = {
   supabase: CONFIG.supabaseUrl.startsWith('http') && CONFIG.supabaseAnonKey.length > 20,
@@ -526,6 +527,7 @@ if (isConfigured.supabase && window.supabase) {
 
 /** Enqueue a write (answer / session / contact) and kick off a flush attempt. */
 function queueWrite(payload) {
+  if (TEST_MODE) return; // test mode never saves anything
   const q = loadQueue();
   q.push({ ...payload, _queuedAt: Date.now(), _id: uuid() });
   saveQueue(q);
@@ -563,7 +565,7 @@ async function flushQueue() {
 
 async function sendOne(item) {
   const jobs = [];
-  if (supabaseClient) jobs.push(sendToSupabase(item));
+  if (supabaseClient && !TEST_MODE) jobs.push(sendToSupabase(item));
   if (isConfigured.sheets) jobs.push(sendToSheets(item));
   if (jobs.length === 0) return; // demo mode: localStorage only, nothing to send
   // Both destinations are best-effort and independent, so one failing
@@ -1619,18 +1621,40 @@ async function fetchStatsFor(questionIds) {
     if (error || !data || !data.length) return [];
 
     const results = [];
+    const pct = (n, total) => Math.round(100 * n / total) + '%';
+    const money = v => v >= 100000 ? '₹' + (v / 100000).toFixed(1).replace(/\.0$/, '') + 'L' : '₹' + Math.round(v / 1000) + 'k';
+    const AWARE = {
+      'Yes, I knew this': 'knew it was possible',
+      'I’d heard something vaguely, but wasn’t sure it was real': 'had only heard of it vaguely',
+      'No, this is news to me': 'hadn’t heard of it',
+    };
     for (const qid of questionIds) {
       const rows = data.filter(r => r.question_id === qid);
       const total = rows.reduce((s, r) => s + r.n, 0);
-      if (total === 0) continue;
-      if (qid === 'q8_awareness') {
-        const newsToMe = rows.find(r => safeParse(r.value) === 'No, this is news to me');
-        if (newsToMe) results.push({ label: 'had never heard this was possible', value: Math.round(100 * newsToMe.n / total) + '%' });
-      } else if (qid === 'q10_cost_guess') {
-        results.push({ label: 'people have guessed the cost so far', value: String(total) });
+      if (total < 5) continue; // too few answers to compare against
+      const mine = session.answers[qid];
+      if (qid === 'q10_cost_guess') {
+        // Typical (median) guess, and how it compares to theirs.
+        const vals = [];
+        let noIdea = 0;
+        rows.forEach(r => { const v = safeParse(r.value) || {}; if (v.no_idea || v.value == null) noIdea += r.n; else for (let i = 0; i < r.n; i++) vals.push(Number(v.value)); });
+        if (vals.length >= 5) {
+          vals.sort((x, y) => x - y);
+          const med = vals[Math.floor(vals.length / 2)];
+          const you = mine && !mine.no_idea && mine.value != null ? ' · you guessed ' + money(mine.value) : '';
+          results.push({ label: 'is the typical guess from ' + vals.length + ' students' + you, value: money(med) });
+        }
+        if (mine && mine.no_idea && noIdea) results.push({ label: 'had no idea either', value: pct(noIdea, total) });
       } else {
-        const top = rows.sort((a, b) => b.n - a.n)[0];
-        results.push({ label: 'most common answer: ' + safeParse(top.value), value: Math.round(100 * top.n / total) + '%' });
+        const own = mine != null ? rows.find(r => safeParse(r.value) === mine) : null;
+        if (qid === 'q8_awareness' && own && AWARE[mine]) {
+          results.push({ label: AWARE[mine] + ', like you', value: pct(own.n, total) });
+        } else if (own) {
+          results.push({ label: 'also said “' + mine + '”', value: pct(own.n, total) });
+        } else {
+          const top = rows.slice().sort((x, y) => y.n - x.n)[0];
+          results.push({ label: 'said “' + safeParse(top.value) + '”', value: pct(top.n, total) });
+        }
       }
     }
     return results;
@@ -1882,7 +1906,7 @@ async function maybeReflect(step, answerText) {
 })();
 
 (function boot() {
-  if (!isConfigured.supabase && !isConfigured.sheets) {
+  if (TEST_MODE || (!isConfigured.supabase && !isConfigured.sheets)) {
     const banner = document.getElementById('devBanner');
     banner.style.display = 'block';
     banner.textContent = TEST_MODE ? 'Test mode: nothing you answer is saved.' : 'Demo mode. Supabase and Sheets aren’t configured yet, so answers only save to this browser. See README.md.';

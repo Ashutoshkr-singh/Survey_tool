@@ -772,7 +772,7 @@ const TIER1 = [
   },
   {
     id: 'reveal_tier1', tier: 1, type: 'reveal',
-    title: 'That’s the guessing done.', primaryLabel: 'Continue', showUnlockBar: true,
+    title: 'That’s the guessing done.', primaryLabel: 'Continue',
     statsFor: ['q14_cgpa_requirement', 'q16_credits_count'],
   },
   {
@@ -1642,7 +1642,7 @@ async function fetchStatsFor(questionIds) {
           vals.sort((x, y) => x - y);
           const med = vals[Math.floor(vals.length / 2)];
           const you = mine && !mine.no_idea && mine.value != null ? ' · you guessed ' + money(mine.value) : '';
-          results.push({ label: 'is the typical guess from ' + vals.length + ' students' + you, value: money(med) });
+          results.push({ label: 'is the typical guess' + you, value: money(med) });
         }
         if (mine && mine.no_idea && noIdea) results.push({ label: 'had no idea either', value: pct(noIdea, total) });
       } else {

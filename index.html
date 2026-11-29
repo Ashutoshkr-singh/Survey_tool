@@ -328,6 +328,22 @@ body.is-welcome .step-subtitle { margin-top: 16px; font-size: 18px; }
   .action-row { position: static; background: none; padding-bottom: 24px; }
   #toast-root { bottom: 32px; }
 }
+/* ---- checkpoint screen: a stamp lands on the ticket ---- */
+.step-card.checkpoint { text-align: center; }
+.checkpoint .step-title { font-size: clamp(34px, 9.5vw, 46px); line-height: 1.02; letter-spacing: -0.045em; margin-top: 4px; }
+.checkpoint .step-subtitle { max-width: 28ch; margin: 12px auto 0; }
+.stamp {
+  position: relative; width: 148px; height: 148px; margin: clamp(12px, 5vh, 44px) auto 26px;
+  border-radius: 50%; border: 2px solid var(--accent); color: var(--accent);
+  display: grid; place-content: center; gap: 2px; text-align: center;
+  transform: rotate(-9deg); animation: stampIn .55s cubic-bezier(.2,.9,.3,1.25) .12s both;
+}
+.stamp::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; border: 1px dashed currentColor; opacity: .55; }
+.stamp b { font: 600 12px/1 var(--mono); letter-spacing: 0.16em; }
+.stamp-plane { font-size: 30px; line-height: 1.1; }
+.stamp small { font: 500 10px/1 var(--mono); letter-spacing: 0.12em; opacity: .8; }
+@keyframes stampIn { 0% { transform: rotate(-9deg) scale(1.7); opacity: 0; } 55% { opacity: 1; } 75% { transform: rotate(-9deg) scale(.96); } 100% { transform: rotate(-9deg) scale(1); opacity: 1; } }
+
 /* ---- the ending: ticket flies off, boarding pass flies in ---- */
 .ticket.fly-away { animation: ticketAway .62s cubic-bezier(.5,0,.75,0) forwards; pointer-events: none; }
 @keyframes ticketAway { to { transform: translate(55vw, -85vh) rotate(-18deg) scale(.55); opacity: 0; } }
@@ -356,7 +372,7 @@ body.is-welcome .step-subtitle { margin-top: 16px; font-size: 18px; }
 .end-copy .step-title { font-size: clamp(24px, 6.5vw, 30px); }
 .end-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 22px; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
 
-@media (prefers-reduced-motion: reduce) { .ticket, .toast, .pass.fly-in { animation: none !important; } .fly-plane { display: none; } * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .ticket, .toast, .pass.fly-in, .stamp { animation: none !important; } .fly-plane { display: none; } * { transition: none !important; } }
 </style>
 </head>
 <body>
@@ -696,6 +712,12 @@ const TIER0 = [
 ];
 
 const TIER1 = [
+  // A message screen at the point where most people used to drop off. It
+  // saves nothing (no answer is recorded), so the dataset is unchanged.
+  { id: 'checkpoint_almost', tier: 1, type: 'checkpoint',
+    title: 'Almost there',
+    subtitle: 'A few quick ones about what you know. Guessing is fine.',
+    primaryLabel: 'Keep going' },
   {
     id: 'q2pg_availability', tier: 1, type: 'single',
     condition: (a) => a.is_pg,
@@ -1066,6 +1088,7 @@ function render() {
     checkin: renderCheckin, info: renderInfo, slider: renderSlider, scale: renderScale, single: renderSingle,
     multi_chips: renderMultiChips, short_text: renderText, long_text: renderText,
     reveal: renderReveal, single_from_prior: renderSingleFromPrior, pitch: renderPitch,
+    checkpoint: renderCheckpoint,
   };
   (renderers[step.type] || renderInfo)(card, step);
 }
@@ -1194,6 +1217,24 @@ function renderCheckin(card, step) {
 function renderInfo(card, step) {
   card.appendChild(el('div', 'step-title', step.title));
   if (step.subtitle) card.appendChild(el('div', 'step-subtitle', step.subtitle));
+  const row = el('div', 'action-row');
+  const btn = el('button', 'btn btn-primary btn-full', step.primaryLabel || 'Continue');
+  btn.onclick = () => commitAndAdvance(step, undefined);
+  row.appendChild(btn);
+  card.appendChild(row);
+}
+
+/* ---- checkpoint: a passport stamp, then "Almost there" ---- */
+function renderCheckpoint(card, step) {
+  card.classList.add('checkpoint');
+  const stamp = el('div', 'stamp');
+  stamp.setAttribute('aria-hidden', 'true');
+  stamp.appendChild(el('b', null, 'CHECKPOINT'));
+  stamp.appendChild(el('span', 'stamp-plane', '✈'));
+  stamp.appendChild(el('small', null, new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }).toUpperCase() + ' · IITR'));
+  card.appendChild(stamp);
+  card.appendChild(el('h2', 'step-title', step.title));
+  card.appendChild(el('div', 'step-subtitle', step.subtitle));
   const row = el('div', 'action-row');
   const btn = el('button', 'btn btn-primary btn-full', step.primaryLabel || 'Continue');
   btn.onclick = () => commitAndAdvance(step, undefined);

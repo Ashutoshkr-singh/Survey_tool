@@ -1049,7 +1049,7 @@ function render() {
   session.furthestTier = Math.max(session.furthestTier, step.tier);
   document.body.classList.toggle('is-welcome', step.type === 'checkin');
   headerStatus.textContent = TIER_LABELS[step.tier] || '';
-  headerCount.textContent = (step.tier + 1) + '/4';
+  headerCount.textContent = ''; // a "1/4" count would contradict the plane
   backBtn.classList.toggle('visible', !(session.pointer.tier === 0 && session.pointer.index === 0));
   updateProgress(step.tier);
 
@@ -1120,7 +1120,13 @@ function updateProgress(currentTier) {
     if (t < currentTier) done += len;
     else if (t === currentTier) done += session.pointer.index;
   }
-  const pct = currentTier === 0 && session.pointer.index === 0 ? 0 : Math.min(96, Math.max(4, Math.round((done / Math.max(1, total)) * 100)));
+  // Fast early, slower later ("fast-to-slow" progress, which research finds
+  // cuts early drop-off): ~45% after a few answers, then easing to the end.
+  // It never moves backwards, even when choosing a group changes the length.
+  const raw = done / Math.max(1, total);
+  let pct = currentTier === 0 && session.pointer.index === 0 ? 0 : Math.min(96, Math.max(8, Math.round(Math.pow(raw, 0.35) * 100)));
+  pct = Math.max(pct, session.progressShown || 0);
+  if (pct) session.progressShown = pct;
   progressFill.style.width = pct + '%';
   routeProgress = pct;
 }

@@ -1,0 +1,53 @@
+Amur • University and destination photographs via Wikimedia Commons. Converted to WebP, displayed cropped. Each photograph retains its own licence.
+
+0.webp — 2024_Yasuda_Auditorium_-_Tokyo_University.jpg — Kakidai
+https://commons.wikimedia.org/wiki/File:2024_Yasuda_Auditorium_-_Tokyo_University.jpg
+https://creativecommons.org/licenses/by-sa/4.0/
+
+1.webp — München_-_TU_München_(Luftbild).jpg — Maximilian Dörrbecker ( Chumwa )
+https://commons.wikimedia.org/wiki/File:M%C3%BCnchen_-_TU_M%C3%BCnchen_%28Luftbild%29.jpg
+https://creativecommons.org/licenses/by-sa/2.5/
+
+2.webp — Singapore_University_of_Technology_and_Design_-_20150602-06.jpg — Smuconlaw
+https://commons.wikimedia.org/wiki/File:Singapore_University_of_Technology_and_Design_-_20150602-06.jpg
+https://creativecommons.org/licenses/by-sa/4.0/
+
+3.webp — Riga_(33844464828).jpg — Jorge Franganillo from Barcelona, Spain
+https://commons.wikimedia.org/wiki/File:Riga_%2833844464828%29.jpg
+https://creativecommons.org/licenses/by/2.0/
+
+4.webp — Maximilianeum_(Bayerischer_Landtag).JPG — Guido Radig
+https://commons.wikimedia.org/wiki/File:Maximilianeum_%28Bayerischer_Landtag%29.JPG
+https://creativecommons.org/licenses/by-sa/4.0/
+
+5.webp — Gong_of_UKM_in_front_of_DECTAR.jpg — Wolfiewhite
+https://commons.wikimedia.org/wiki/File:Gong_of_UKM_in_front_of_DECTAR.jpg
+https://creativecommons.org/licenses/by-sa/4.0/
+
+6.webp — Aqueduc_de_la_Vanne.jpg — Ze miguel
+https://commons.wikimedia.org/wiki/File:Aqueduc_de_la_Vanne.jpg
+https://creativecommons.org/licenses/by-sa/2.0/
+
+7.webp — Cour_intérieure_du_château_des_ducs_de_Bretagne_(Nantes)_(7339052946).jpg — Jean-Pierre Dalbéra from Paris, France
+https://commons.wikimedia.org/wiki/File:Cour_int%C3%A9rieure_du_ch%C3%A2teau_des_ducs_de_Bretagne_%28Nantes%29_%287339052946%29.jpg
+https://creativecommons.org/licenses/by/2.0/
+
+8.webp — Place_Stanislas_et_ses_grilles_à_Nancy.jpg — Nicolas Cornet
+https://commons.wikimedia.org/wiki/File:Place_Stanislas_et_ses_grilles_%C3%A0_Nancy.jpg
+https://creativecommons.org/licenses/by-sa/4.0/
+
+9.webp — Baker_hall.jpg — Kea Guevarra
+https://commons.wikimedia.org/wiki/File:Baker_hall.jpg
+https://creativecommons.org/licenses/by-sa/2.0/
+
+10.webp — Luzern_Kapellbrücke_1180623.jpg — Ermell
+https://commons.wikimedia.org/wiki/File:Luzern_Kapellbr%C3%BCcke_1180623.jpg
+https://creativecommons.org/licenses/by-sa/4.0/
+
+window.webp — Cloud over A340 wing — Mgw89
+https://commons.wikimedia.org/wiki/File:Cloud_over_A340_wing.JPG
+https://creativecommons.org/licenses/by-sa/3.0/
+
+Globe · Natural Earth 1:110m land (public domain) https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/
+
+Earth · Blue Marble satellite composite, NASA, via three-globe https://github.com/vasturiano/three-globe/blob/master/example/img/earth-blue-marble.jpg · Places are city approximations.

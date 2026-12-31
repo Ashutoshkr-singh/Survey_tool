@@ -1,21 +1,4 @@
 const quietMotion=matchMedia('(prefers-reduced-motion: reduce)')
-function pressCard(surface,card){
- let x=0,y=0,tx=0,ty=0,raf
- function step(){
-  x+=(tx-x)*.12;y+=(ty-y)*.12
-  if(Math.abs(x-tx)+Math.abs(y-ty)<.022){x=tx;y=ty;raf=0}
-  else raf=requestAnimationFrame(step)
-  card.style.transform=x||y?'perspective(1000px) rotateX('+x+'deg) rotateY('+y+'deg)':''
- }
- surface.onpointermove=e=>{
-  if(e.pointerType==='touch'||quietMotion.matches)return
-  const r=surface.getBoundingClientRect()
-  tx=5-10*(e.clientY-r.top)/r.height
-  ty=10*(e.clientX-r.left)/r.width-5
-  if(!raf)raf=requestAnimationFrame(step)
- }
- surface.onpointerleave=surface.onpointercancel=()=>{tx=ty=0;if(!raf)raf=requestAnimationFrame(step)}
-}
 function renderPages(el,n,page,go){
  if(n<2)return
  el.hidden=false

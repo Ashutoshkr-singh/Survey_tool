@@ -409,7 +409,7 @@ function paint(){
   path('M'+x+' 588q190 39 380 0M'+x+' 576q190 22 380 0','#383d60',1.3)
   line(x,600,x+34,570,'#39415e',2)
  }
- leaves=layer(W+1500,340,-100,560);c.translate(100,-560)
+ leaves=layer(W+1680,340,-100,560);c.translate(100,-560)
  for(let i=0;i<63;i++){
   const x=rand()*1440-110
   const r=25+rand()*24+Math.pow(Math.min(1.05,Math.abs(x/1440-.5)*2),4)*46
@@ -418,7 +418,7 @@ function paint(){
   seed=save;trees(x+1440,965,r,cherry)
   const endSeed=seed
   if(x>1190){seed=save;trees(x-1440,965,r,cherry)}
-  if(x<60){seed=save;trees(x+2880,965,r,cherry)}
+  if(x<160){seed=save;trees(x+2880,965,r,cherry)}
   seed=endSeed
  }
  // Fine spring petals, carried by the wind at different speeds.
@@ -489,10 +489,10 @@ function frame(now){
  last=now;elapsed+=dt
  const t=elapsed*.001
  const next=Math.floor(t/2.5)%destinations.length
- if(next!==index){index=next;place(index)}
+ if(next!==index&&scrollY<8){index=next;place(index)}
  const rect=journey.getBoundingClientRect(),h=hero.clientHeight
- const progress=Math.max(0,Math.min(1,-rect.top/Math.max(1,rect.height-h)))
- const smooth=1-Math.exp(-dt/120)
+ const progress=Math.max(0,Math.min(1,-rect.top/Math.max(1,h*.9)))
+ const smooth=dt?1-Math.exp(-dt/75):1
  scroll+=(progress-scroll)*smooth
  const z=scroll*scroll*(3-2*scroll)
  hero.style.setProperty('--approach',String(z*.29))
@@ -505,20 +505,20 @@ function frame(now){
  move(hills,-51*z)
  for(const el of landmarks)if(el.style.opacity==='1'||el.getAnimations().length)move(el,-68*z,1+.16*z,-84*z,(W/2+80))
  // The camera follows the train. The near parapet passes faster than the skyline.
- const road=535*z+16*Math.sin(t*.16)
+ const road=300*z+16*Math.sin(t*.16)
  const zoom=1+.32*z
  for(const el of streets)move(el,-road+Math.sin(t*.17)*12,zoom,274*(1-zoom)-48*z,100)
  move(town,-road+Math.sin(t*.17)*12,zoom,744*(1-zoom)-48*z,100)
- const close=1.24+z*(W<680?.65:1.18)
+ const close=1.24+z*(W<680?.48:.85)
  // Rail speed belongs to the camera path, never to the pointer.
- const travel=64*t+830*z
+ const travel=64*t+435*z
  const nose=W*(.62+.18*z-.23*Math.exp(-t*.63)+.043*Math.sin(t*.42))
  move(track,-(travel%157)*zoom,zoom,4*(1-zoom)-48*z,100)
  move(train,nose-2450*close,close,100*(1-close)-48*z)
  cabin.style.transform=train.style.transform
  refreshPeople(dt)
  move(bridge,-(travel%380)*(1+.48*z),1+.48*z,194*(1-(1+.48*z))-48*z,110)
- move(leaves,-((t*92+1130*z)%1440)*(1+.16*z),1+.16*z,-54*z,100)
+ move(leaves,-((t*92+590*z)%1440)*(1+.16*z),1+.16*z,-54*z,100)
  for(const {petal,phase,speed,y,theta} of wind){
   const x=W+16-((phase*(W+32)+t*speed+z*410)%(W+32))
   const a=theta+t*1.4
@@ -547,6 +547,7 @@ new ResizeObserver(()=>{clearTimeout(resize);resize=setTimeout(init,80)}).observ
 new IntersectionObserver(([e])=>{active=e.isIntersecting;if(active&&!sky)init();run()}).observe(hero)
 pause.onclick=()=>{
  paused=!paused
+ hero.classList.toggle("motion-paused",paused)
  for(const a of [...tag.getAnimations({subtree:true}),...[...landmarks,...streets].flatMap(el=>el.getAnimations())]){
   if(a.playState==='running'&&paused)a.pause()
   else if(a.playState==='paused'&&!paused)a.play()

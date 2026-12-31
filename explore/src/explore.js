@@ -91,8 +91,9 @@ function submit(){
  spot.close();commit()
 }
 function visit(r){
- if(spot.open){remember(query.value.trim()||r.name);spot.close()}
- history.replaceState({...history.state,y:scrollY,id:r.id},'')
+ if(spot.open){remember(query.value.trim());spot.close()}
+ const expanded=all('.call[open]').map(el=>el.dataset.code)
+ history.replaceState({...history.state,y:scrollY,id:r.id,expanded},'')
  history.pushState({fromGrid:true},'','#'+r.code);route()
 }
 function select(i,scroll=false){
@@ -103,36 +104,40 @@ function select(i,scroll=false){
  else query.setAttribute('aria-activedescendant',row.id)
  if(scroll)row.scrollIntoView({block:'nearest'})
  const r=matches[Math.max(0,i)],preview=$('#preview')
+ if(!r){preview.replaceChildren();return}
+ if(preview.firstElementChild?.dataset.code===r.code)return
  preview.scrollTop=0
- if(!r)return
- preview.innerHTML='<img src="public/explore/'+r.id+'.webp" alt=""><small>'+icon('country')+r.location+'</small><h2>'+r.name+'</h2><strong>Archived · Closed '+r.date+'</strong><p>'+r.note+'</p>'
- const pic=preview.querySelector('img')
- pic.onload=()=>{
-  if(!pic.isConnected||quietMotion.matches)return
-  pic.animate([{transform:'scale(1.075)',borderRadius:'0',opacity:.55},{transform:'scale(1)',borderRadius:'13px',opacity:1}],{duration:390,easing:'cubic-bezier(.18,.88,.25,1)'})
- }
- button(preview,'View university',()=>visit(r),'arrow').className='apply'
+ const link=document.createElement('a')
+ link.href='#'+r.code
+ link.dataset.code=r.code
+ link.onclick=e=>{if(!e.ctrlKey&&!e.metaKey){e.preventDefault();visit(r)}}
+ link.innerHTML='<img src="public/explore/'+r.id+'.webp" alt=""><div class="caption"><small>'+icon('country')+r.location+'</small><h2>'+r.name+'</h2><strong>Archived · Closed '+r.date+'</strong><span>View university '+icon('arrow')+'</span></div>'
+ preview.replaceChildren(link)
 }
 function fill(q){query.value=q;query.focus();query.setSelectionRange(q.length,q.length);suggest()}
 function suggest(){
  const hints=$('#hints'),box=$('#matches'),q=query.value.trim()
  hints.replaceChildren();box.replaceChildren()
- matches=ranked(q)
+ matches=q?ranked(q):[]
+ spot.classList.toggle('idle',!matches.length)
+ query.setAttribute('aria-expanded',String(!!matches.length))
+ $('.suggestions').scrollTop=0
  const title=t=>{const el=document.createElement('strong');el.textContent=t;hints.append(el);return el}
- if(!q){
-  const recent=new Map(),freq=new Map()
-  for(const {q,at} of log){
-   const key=clean(q)
-   if(!recent.has(key))recent.set(key,q)
-   if(Date.now()-at<7*86400000)freq.set(key,(freq.get(key)||0)+1)
+ if(!matches.length){
+  select(-1)
+  const recent=new Map()
+  for(const {q} of log)if(clean(q)&&!recent.has(clean(q)))recent.set(clean(q),q)
+  if(!q&&recent.size){
+   button(title('Recent searches'),'Clear history',()=>{log=[];remember('');fill('')})
+   for(const text of [...recent.values()].slice(0,5))button(hints,text,()=>fill(text),'history')
+  }else{
+   title(q?'No matching universities':'No recent searches')
+   const help=document.createElement('p')
+   help.textContent=q?'Check the spelling or try a city or country.':'Search by university name, abbreviation, city or country.'
+   hints.append(help)
+   if(q)button(hints,'Clear search',()=>fill(''),'cross')
   }
-  if(recent.size){
-   button(title('Recent'),'Clear history',()=>{log=[];remember('');fill('')})
-   for(const q of [...recent.values()].slice(0,3))button(hints,q,()=>fill(q),'history')
-  }
-  const trends=[...freq].filter(([,n])=>n>1).sort((a,b)=>b[1]-a[1]).slice(0,3)
-  title(trends.length?'Trending on this device':'From the student survey')
-  for(const q of trends.length?trends.map(([key])=>recent.get(key)):['Germany','Japan','Switzerland'])button(hints,q,()=>fill(q),'trend')
+  return
  }
  if(q&&clean(q)){
   const key=clean(q)
@@ -140,11 +145,7 @@ function suggest(){
    .filter(x=>clean(x).startsWith(key)&&clean(x)!==key).slice(0,3)
   for(const v of completions)button(hints,v,()=>fill(v),'search')
  }
- title(matches.length?'Universities · '+matches.length:'No university matches')
- if(!matches.length){
-  button(hints,'Clear search',()=>fill(''),'cross')
-  $('#preview').innerHTML='<h2>Try another name</h2><p>Search by university, abbreviation, city or country.</p>'
- }
+ title('Universities · '+matches.length)
  matches.forEach((r,i)=>{
   const row=document.createElement('div')
   row.id='match'+i;row.role='option'
@@ -153,18 +154,21 @@ function suggest(){
   row.onclick=()=>visit(r);box.append(row)
  })
  const total=within(matches,state).filter(r=>!savedOnly||saved.has(r.code)).length
- $('#submitTerm').textContent=q?'Search for “'+q+'”':'Show '+countLabel(total)
+ $('#submitTerm').textContent='Search for “'+q+'”'
  $('#submitTerm').title=countLabel(total)+' with current filters'
  $('.suggestions').scrollTop=0
  select(-1)
 }
 $('.lookup').onclick=e=>{if(e.target===$('.lookup'))find.click()}
-find.onclick=()=>{query.value=term;suggest();reveal(spot,find);query.select()}
+find.onclick=()=>{query.value='';suggest();reveal(spot,find);query.select()}
 query.oninput=suggest
 query.onkeydown=e=>{
  if(e.isComposing)return
  if(e.key==='Escape'){e.preventDefault();spot.close();return}
- if(e.key==='Enter'){e.preventDefault();chosen<0?submit():visit(matches[chosen]);return}
+ if(e.key==='Enter'){e.preventDefault();if(!matches.length)return
+  if(chosen<0)submit()
+  else visit(matches[chosen])
+  return}
  if(!matches.length)return
  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
   e.preventDefault()
@@ -201,7 +205,7 @@ function refresh(){
  const n=within(ranked(term),draft).filter(r=>!savedOnly||saved.has(r.code)).length
  const unknown=draft.budget||draft.grade||draft.branch
  $('#apply').title=unknown?'Includes '+n+' unconfirmed records':''
- $('#apply').textContent=unknown&&n?'Show '+n+' to check':'Show '+countLabel(n)
+ $('#apply').textContent='Show '+countLabel(n)
  $('#apply').disabled=!!settings.querySelector(':invalid')
 }
 function showSection(k){
@@ -267,7 +271,7 @@ function showSection(k){
   set(draft[k]??'')
   button(heading,'Any',()=>{num.value='';num.oninput()})
  }
- if(k!=='country')settings.insertAdjacentHTML('beforeend','<small>Unconfirmed records stay visible under “Needs checking”.</small>')
+ if(k!=='country')settings.insertAdjacentHTML('beforeend','<small>These calls lack verified data for this filter. Results will stay visible.</small>')
  const sort=document.createElement('div');sort.className='picks'
  settings.insertAdjacentHTML('beforeend','<h3>Sort by</h3>');settings.append(sort)
  for(const v of lists.sort){
@@ -292,20 +296,58 @@ all('#views button').forEach((b,i)=>b.onclick=()=>{
  if(globeMode===!!i)return
  globeMode=!!i;sync();draw()
 })
-// Only publish claims present in the archived IITR listings.
-// The archive describes documents and past calls, not current eligibility.
-const cardFacts={
- UTokyo:['Spring guidelines','Required year of study'],
- HSLU:['IT and architecture fact sheets','Campus and subject access'],
- SUTD:['Subject and project catalogues','Which projects accept exchange students'],
- RTU:['Autumn call for undergraduates and postgraduates','Semester and housing dates'],
- TUM:['Course search guide and forms','Courses offered in your semester'],
- ECN:['Fact sheet and approval form','Subjects open to your branch'],
- UKM:['Housing guide and fact sheet','Which session the fees cover'],
- HM:['Fact sheet and approval form','Departmental approval steps'],
- Lorraine:['ENSEM and ENSIC guides','Teaching language at your school'],
- UPLB:['Spring fact sheet and course catalogue','Which term the deadline covers'],
- ESTP:['2025–26 fact sheet','Whether a newer guide is available']
+// The hit area stays flat. Only the card tilts, never an open disclosure.
+function enablePress(surface,card){
+ let frame=0
+ function reset(){
+  cancelAnimationFrame(frame)
+  frame=0
+  card.style.removeProperty('transform')
+ }
+ surface.onpointermove=e=>{
+  if(e.pointerType!=='mouse'||quietMotion.matches||card.querySelector('details[open]'))return reset()
+  if(frame)return
+  frame=requestAnimationFrame(()=>{
+   frame=0
+   const rect=card.getBoundingClientRect()
+   const axis=(offset,length)=>Math.max(-1,Math.min(1,2*offset/length-1))
+   const x=axis(e.clientX-rect.left,rect.width),y=axis(e.clientY-rect.top,rect.height)
+   card.style.transform='perspective(1050px) rotateX('+(-1.45*y)+'deg) rotateY('+(1.45*x)+'deg)'
+  })
+ }
+ surface.onpointerleave=surface.onpointercancel=surface.onfocusin=reset
+ card.querySelector('details').addEventListener('toggle',reset)
+}
+// Preview after a short dwell. A deliberate click pins the native disclosure.
+function enableDetails(details){
+ const summary=details.querySelector('summary')
+ let timer
+ const dismiss=()=>{
+  clearTimeout(timer)
+  if(details.classList.contains('peeking')){
+   details.open=false
+   details.classList.remove('peeking')
+  }
+ }
+ summary.onpointerenter=e=>{
+  if(e.pointerType!=='mouse'||details.open)return
+  timer=setTimeout(()=>{
+   if(!details.open&&summary.matches(':hover')){
+    details.classList.add('peeking')
+    details.open=true
+   }
+  },200)
+ }
+ details.onpointerleave=()=>{if(!details.querySelector('.see-record:focus'))dismiss()}
+ summary.onclick=e=>{
+  clearTimeout(timer)
+  if(details.classList.contains('peeking')){
+   e.preventDefault()
+   details.classList.remove('peeking')
+  }
+ }
+ details.onfocusout=e=>{if(!details.contains(e.relatedTarget))dismiss()}
+ details.onkeydown=e=>{if(e.key==='Escape'){dismiss();details.open=false;summary.focus()}}
 }
 // Source: the archived host inventory. A document label is not an eligibility rule.
 const historicalTerms={UTokyo:'Spring',RTU:'Autumn',UPLB:'Spring'}
@@ -370,8 +412,8 @@ function showWarning(missing,n){
  info.hidePopover?.()
  b.hidden=!n||!missing.length
  if(b.hidden)return
- b.innerHTML=icon('info')+n+' need'+(n===1?'s':'')+' checking'
- info.textContent='These archived calls do not confirm '+new Intl.ListFormat('en').format(missing)+'. They remain visible. Check the current call before applying.'
+ b.innerHTML=icon('info')+(missing.length===1?({ 'semester costs':'Cost','branch access':'Branch','minimum CGPA':'CGPA' })[missing[0]]+' unverified':'Criteria unverified')
+ info.textContent='The archive does not confirm '+new Intl.ListFormat('en').format(missing)+'. These universities are still shown. Check the current call before applying.'
  b.onpointerdown=()=>{b.wasOpen=info.matches(':popover-open')}
  b.onclick=e=>{
   if(e.detail&&b.wasOpen){b.wasOpen=false;return}
@@ -428,15 +470,30 @@ function draw(){
  })
  for(const r of rows.slice(start,start+perPage)){
  const card=document.createElement('div');card.className='card'
- card.innerHTML=`<a id="card${r.id}" href="#${r.code}"><div class="photo"><img src="public/explore/${r.id}.webp" alt=""><span>Archived</span></div><div class="body"><small>${icon('country')}${r.location}</small><h2>${r.name}</h2>
- <div class="term">${icon('calendar')}${historicalTerms[r.code]||'Term not confirmed'}</div>
- ${facts(r)}
- <dl class="call-notes"><dt>Listed</dt><dd>${cardFacts[r.code][0]}</dd><dt>Check</dt><dd>${cardFacts[r.code][1]}</dd></dl><div class="deadline">${icon('calendar')}Closed ${r.date}${icon('arrow')}</div></div></a><button class="save" aria-label="Save ${r.name}">${icon('save')}</button>`
+ const termLabel=historicalTerms[r.code]
+ card.innerHTML=`<a id="card${r.id}" href="#${r.code}">
+  <div class="photo"><img src="public/explore/${r.id}.webp" alt=""><span>Archived</span></div>
+  <div class="body">
+   <small>${icon('country')}${r.location}${termLabel?' · '+termLabel:''}</small>
+   <h2>${r.name}</h2>
+  </div>
+ </a>
+ <button class="save" aria-label="Save ${r.name}">${icon('save')}</button>
+ <details class="call" data-code="${r.code}">
+  <summary aria-label="Details for ${r.name}, closed ${r.date}"><span class="closed">${icon('calendar')}Closed ${r.date}</span><span class="more">Details${icon('down')}</span></summary>
+  <div class="call-info">
+   ${termLabel?'':'<div class="term">Term not confirmed</div>'}
+   ${facts(r)}
+   <a class="see-record" href="#${r.code}">View university ${icon('arrow')}</a>
+  </div>
+ </details>`
+ enableDetails(card.querySelector('.call'))
  bookmark(card.querySelector('.save'),r)
- card.querySelector('a').onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();visit(r)}
+ for(const link of card.querySelectorAll('a'))link.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();visit(r)}
  const surface=document.createElement('div')
  surface.className='surface'
- surface.append(card);grid.append(surface);pressCard(surface,card)
+ surface.append(card);grid.append(surface)
+ enablePress(surface,card)
  }
 }
 function route(){
@@ -474,7 +531,13 @@ function route(){
  }
  $('#directory').hidden=!!r;page.hidden=!r
  document.title=(r?r.name:'Explore universities')+' · Amur'
- if(!r){draw();scrollTo(0,history.state?.y??(location.search?$('#finder').offsetTop:0));if(history.state?.id!=null)$('#card'+history.state.id)?.focus({preventScroll:true});return}
+ if(!r){
+  draw()
+  for(const details of all('.call'))details.open=history.state?.expanded?.includes(details.dataset.code)??false
+  scrollTo(0,history.state?.y??(location.search?$('#finder').offsetTop:0))
+  if(history.state?.id!=null)$('#card'+history.state.id)?.focus({preventScroll:true})
+  return
+ }
  page.innerHTML=`<button>← Back to Explore</button><div class="detail"><img src="public/explore/${r.id}.webp" alt=""><section><small>${r.location}</small><h1 tabindex="-1">${r.name}</h1><b>Archived · Closed ${r.date}</b><p>${r.note}</p><h2>Before applying</h2><p>Find a current call in the IIT Roorkee directory. Confirm branch access, grade requirements and semester costs, then check course approval with your department.</p><a class="apply" href="https://ir.iitr.ac.in/OutboundStudents" target="_blank" rel="noopener">Check official calls ↗</a></section></div>`
  page.querySelector('button').onclick=()=>history.state?.fromGrid?history.back():location.hash=''
  scrollTo(0,0);page.querySelector('h1').focus({preventScroll:true})

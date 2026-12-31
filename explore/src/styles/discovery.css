@@ -42,13 +42,7 @@ body:has(.sheet[open]){overflow:hidden}
 #matches img{width:57px;height:47px;object-fit:cover;border-radius:9px;flex:none}
 #matches small{font-weight:400;margin-top:4px}
 #matches [aria-selected=true],#hints>button:hover,.picks button:hover,#sections button:hover{background:var(--amur-surface-selected)}
-#preview{padding:22px;background:#f8f8fd;border-left:1px solid var(--line)}
-#preview img{width:100%;height:clamp(105px,21vh,175px);display:block;object-fit:cover;border-radius:15px;margin-bottom:16px;animation:picture .23s ease-out}
 @keyframes picture{from{opacity:.6;transform:translateY(4px)}}
-#preview h2{font-size:24px;margin:7px 0 10px}
-#preview strong{font-size:13px;color:var(--action)}
-#preview p{font-size:15px;color:var(--muted);margin:10px 0 16px}
-#preview .apply{font-size:15px;flex-direction:row-reverse}
 #submitTerm{display:block;max-width:60%;color:var(--action);font-weight:600}
 #refinement{width:min(550px,94vw)}
 #filterTitle{font-size:24px}

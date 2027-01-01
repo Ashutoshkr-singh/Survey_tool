@@ -82,7 +82,7 @@ function sync(){
  if(globeMode)p.set('view','globe')
  if(pageNumber>1)p.set('page',pageNumber)
  const url=new URL(location.href);url.search=p.toString();url.hash=''
- history.replaceState({...history.state,limits:{grade:state.grade,budget:state.budget}},'',url)
+ history.replaceState({...history.state,searchDraft:undefined,limits:{grade:state.grade,budget:state.budget}},'',url)
 }
 function commit(){pageNumber=1;sync();draw();$('#finder').scrollIntoView({block:'start',behavior:'instant'})}
 function submit(){
@@ -91,9 +91,10 @@ function submit(){
  spot.close();commit()
 }
 function visit(r){
- if(spot.open){remember(query.value.trim());spot.close()}
+ const fromSearch=spot.open
+ if(fromSearch){remember(query.value.trim());spot.close()}
  const expanded=all('.call[open]').map(el=>el.dataset.code)
- history.replaceState({...history.state,y:scrollY,id:r.id,expanded},'')
+ history.replaceState({...history.state,y:scrollY,id:r.id,expanded,fromSearch,searchDraft:fromSearch?query.value:undefined},'')
  history.pushState({fromGrid:true},'','#'+r.code);route()
 }
 function select(i,scroll=false){
@@ -118,7 +119,8 @@ function fill(q){query.value=q;query.focus();query.setSelectionRange(q.length,q.
 function suggest(){
  const hints=$('#hints'),box=$('#matches'),q=query.value.trim()
  hints.replaceChildren();box.replaceChildren()
- matches=q?ranked(q):[]
+ const candidates=q?ranked(q):[]
+ matches=within(candidates,state).filter(r=>!savedOnly||saved.has(r.code))
  spot.classList.toggle('idle',!matches.length)
  query.setAttribute('aria-expanded',String(!!matches.length))
  $('.suggestions').scrollTop=0
@@ -131,10 +133,13 @@ function suggest(){
    button(title('Recent searches'),'Clear history',()=>{log=[];remember('');fill('')})
    for(const text of [...recent.values()].slice(0,5))button(hints,text,()=>fill(text),'history')
   }else{
-   title(q?'No matching universities':'No recent searches')
+   title(candidates.length?'No matches in this view':q?'No matching universities':'No recent searches')
    const help=document.createElement('p')
-   help.textContent=q?'Check the spelling or try a city or country.':'Search by university name, abbreviation, city or country.'
+   help.textContent=candidates.length?'Change your filters or search all universities.':q?'Check the spelling or try a city or country.':'Search by university name, abbreviation, city or country.'
    hints.append(help)
+   if(candidates.length)button(hints,'Search all universities',()=>{
+    savedOnly=false;delete state.country;submit()
+   })
    if(q)button(hints,'Clear search',()=>fill(''),'cross')
   }
   return
@@ -153,14 +158,14 @@ function suggest(){
   row.onpointermove=e=>{if(e.pointerType!=='touch'&&chosen!==i)select(i)}
   row.onclick=()=>visit(r);box.append(row)
  })
- const total=within(matches,state).filter(r=>!savedOnly||saved.has(r.code)).length
+ const total=matches.length
  $('#submitTerm').textContent='Search for “'+q+'”'
  $('#submitTerm').title=countLabel(total)+' with current filters'
  $('.suggestions').scrollTop=0
  select(-1)
 }
 $('.lookup').onclick=e=>{if(e.target===$('.lookup'))find.click()}
-find.onclick=()=>{query.value='';suggest();reveal(spot,find);query.select()}
+find.onclick=()=>{query.value=history.state?.searchDraft??term;suggest();reveal(spot,find);query.select()}
 query.oninput=suggest
 query.onkeydown=e=>{
  if(e.isComposing)return
@@ -260,7 +265,7 @@ function showSection(k){
    }
    if(v&&num.validity.valid)draft[k]=v
    else delete draft[k]
-   slider.value=draft[k]??max
+   slider.value=draft[k]??0
    slider.style.setProperty('--progress',100*slider.value/max+'%')
    slider.setAttribute('aria-valuetext',draft[k]?(cost?'₹':'')+format(draft[k]):'Any')
    num.setAttribute('aria-invalid',String(!num.validity.valid))
@@ -271,7 +276,7 @@ function showSection(k){
   set(draft[k]??'')
   button(heading,'Any',()=>{num.value='';num.oninput()})
  }
- if(k!=='country')settings.insertAdjacentHTML('beforeend','<small>These calls lack verified data for this filter. Results will stay visible.</small>')
+ if(k!=='country')heading.insertAdjacentHTML('afterend','<small>Preference only. The archive lacks enough data to filter by '+({budget:'cost',grade:'CGPA',branch:'branch'})[k]+'.</small>')
  const sort=document.createElement('div');sort.className='picks'
  settings.insertAdjacentHTML('beforeend','<h3>Sort by</h3>');settings.append(sort)
  for(const v of lists.sort){
@@ -318,51 +323,22 @@ function enablePress(surface,card){
  surface.onpointerleave=surface.onpointercancel=surface.onfocusin=reset
  card.querySelector('details').addEventListener('toggle',reset)
 }
-// Preview after a short dwell. A deliberate click pins the native disclosure.
+// Expand only on activation so a passing pointer cannot shift the next row.
 function enableDetails(details){
- const summary=details.querySelector('summary')
- let timer
- const dismiss=()=>{
-  clearTimeout(timer)
-  if(details.classList.contains('peeking')){
+ details.onkeydown=e=>{
+  if(e.key==='Escape'&&details.open){
    details.open=false
-   details.classList.remove('peeking')
+   details.querySelector('summary').focus()
   }
  }
- summary.onpointerenter=e=>{
-  if(e.pointerType!=='mouse'||details.open)return
-  timer=setTimeout(()=>{
-   if(!details.open&&summary.matches(':hover')){
-    details.classList.add('peeking')
-    details.open=true
-   }
-  },200)
- }
- details.onpointerleave=()=>{if(!details.querySelector('.see-record:focus'))dismiss()}
- summary.onclick=e=>{
-  clearTimeout(timer)
-  if(details.classList.contains('peeking')){
-   e.preventDefault()
-   details.classList.remove('peeking')
-  }
- }
- details.onfocusout=e=>{if(!details.contains(e.relatedTarget))dismiss()}
- details.onkeydown=e=>{if(e.key==='Escape'){dismiss();details.open=false;summary.focus()}}
 }
 // Source: the archived host inventory. A document label is not an eligibility rule.
 const historicalTerms={UTokyo:'Spring',RTU:'Autumn',UPLB:'Spring'}
 const historicalProgrammes={RTU:'Undergraduate and postgraduate'}
 paths.funding='M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C1 8 6-3 12 8c11 0 6-11 0 0Z'
 function facts(r){
- const fields=[
-  ['budget','Semester cost',r.cost],
-  ['grade','Minimum CGPA',r.grade],
-  ['branch','Programmes',historicalProgrammes[r.code]],
-  ['funding','Scholarships',r.funding]
- ]
- return '<dl class="card-facts">'+fields.map(([symbol,label,value])=>
-  '<div><dt>'+icon(symbol)+label+'</dt><dd'+(value==null?' class="unknown"':'')+'>'+(value??'Not confirmed')+'</dd></div>'
- ).join('')+'</dl>'
+ const programme=historicalProgrammes[r.code]
+ return '<p class="call-note">'+(programme?programme+' · ':'')+r.note+'</p>'
 }
 const savedKey='amur.saved.universities.v1'
 let savedOnly=false,saved=new Set(),toastTimer
@@ -373,7 +349,14 @@ function readSaved(){
  }catch{}
 }
 readSaved()
+const savedView=$('#saved-view')
+savedView.onclick=()=>{
+ savedOnly=!savedOnly
+ commit()
+}
 function updateSavedCount(){
+ savedView.innerHTML=icon('save')+'Saved'+(saved.size?' ('+saved.size+')':'')
+ savedView.setAttribute('aria-pressed',String(savedOnly))
  const badge=$('#savedCount')
  badge.textContent=saved.size||''
  badge.hidden=!saved.size
@@ -401,11 +384,24 @@ function bookmark(b,r){
   saved=next;reflect();updateSavedCount()
   if(!quietMotion.matches)b.animate([{transform:'scale(1)'},{transform:'scale(.81)'},{transform:'scale(1.16)'},{transform:'scale(1)'}],{duration:355})
   message(remove?'Removed from saved':'Saved on this device')
-  if(savedOnly){draw();sync()}
+  if(savedOnly&&!$('#directory').hidden){
+   const at=all('.card .save').indexOf(b)
+   draw();sync()
+   const buttons=all('.card .save')
+   ;(buttons[Math.min(at,buttons.length-1)]||savedView).focus({preventScroll:true})
+  }
  }
 }
 window.addEventListener('storage',e=>{
- if(e.key===savedKey||e.key===null){readSaved();updateSavedCount();if(!$('#directory').hidden)draw()}
+ if(e.key===savedKey||e.key===null){readSaved();updateSavedCount();if(!$('#directory').hidden)draw()
+  else{
+   const r=records.find(x=>location.hash==='#'+x.code),b=$('.u-save')
+   if(r&&b){
+    bookmark(b,r)
+    b.querySelector('b').textContent=saved.has(r.code)?'Saved':'Save'
+   }
+  }
+ }
 })
 function showWarning(missing,n){
  const b=$('#checkInfo'),info=$('#checkText')
@@ -424,7 +420,8 @@ function showWarning(missing,n){
   info.style.top=(rect.bottom+info.offsetHeight+12<innerHeight?rect.bottom+6:rect.top-info.offsetHeight-6)+'px'
  }
 }
-function draw(){
+function draw(returnId){
+ updateSavedCount()
  releaseAtlas?.();releaseAtlas=null
  all('#views button').forEach((b,i)=>b.setAttribute('aria-pressed',String(globeMode===!!i)))
  $('#pager').hidden=true
@@ -439,7 +436,7 @@ function draw(){
   const b=button(chips,label,()=>{remove();commit();find.focus({preventScroll:true})})
   b.setAttribute('aria-label','Remove '+label);b.insertAdjacentHTML('beforeend',icon('cross'))
  }
- if(savedOnly)chip('Saved on this device',()=>savedOnly=false)
+
  if(term)chip('“'+term+'”',()=>term='')
  for(const k of Object.keys(labels)){
   for(const v of values(state,k)){
@@ -460,7 +457,7 @@ function draw(){
  if(!rows.length){results.innerHTML='<h2>No universities found</h2><button class="apply">Clear search and filters</button>';results.querySelector('button').onclick=()=>{state={};term='';savedOnly=false;commit()};return}
  const pages=Math.ceil(rows.length/perPage)
  pageNumber=Math.min(pageNumber,pages)
- if(globeMode){releaseAtlas=mountAtlas(results,rows,visit);return}
+ if(globeMode){releaseAtlas=mountAtlas(results,rows,visit,returnId);return}
  const grid=document.createElement('div');grid.className='grid';results.append(grid)
  const start=(pageNumber-1)*perPage
  renderPages($('#pager'),pages,pageNumber,n=>{
@@ -482,7 +479,6 @@ function draw(){
  <details class="call" data-code="${r.code}">
   <summary aria-label="Details for ${r.name}, closed ${r.date}"><span class="closed">${icon('calendar')}Closed ${r.date}</span><span class="more">Details${icon('down')}</span></summary>
   <div class="call-info">
-   ${termLabel?'':'<div class="term">Term not confirmed</div>'}
    ${facts(r)}
    <a class="see-record" href="#${r.code}">View university ${icon('arrow')}</a>
   </div>
@@ -497,6 +493,7 @@ function draw(){
  }
 }
 function route(){
+ $('#record').dispose?.()
  spot.close();panel.close()
  releaseAtlas?.();releaseAtlas=null
  const params=new URLSearchParams(location.search)
@@ -525,21 +522,28 @@ function route(){
  explore.hidden=!r
  explore.href='index.html'+location.search
  explore.onclick=e=>{
-  if(!history.state?.fromGrid||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
+  if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
   e.preventDefault()
-  history.back()
+  if(history.state?.fromGrid){history.back();return}
+  history.pushState({},'',explore.href)
+  route()
+  $('#finder').scrollIntoView({behavior:'instant'})
+  find.focus({preventScroll:true})
  }
  $('#directory').hidden=!!r;page.hidden=!r
  document.title=(r?r.name:'Explore universities')+' · Amur'
  if(!r){
-  draw()
+  page.replaceChildren()
+  draw(history.state?.id)
   for(const details of all('.call'))details.open=history.state?.expanded?.includes(details.dataset.code)??false
   scrollTo(0,history.state?.y??(location.search?$('#finder').offsetTop:0))
-  if(history.state?.id!=null)$('#card'+history.state.id)?.focus({preventScroll:true})
+  if(history.state?.id!=null){
+   const origin=history.state.fromSearch?find:globeMode?$('.atlas .peek'):$('#card'+history.state.id)
+   ;(origin||find).focus({preventScroll:true})
+  }
   return
  }
- page.innerHTML=`<button>← Back to Explore</button><div class="detail"><img src="public/explore/${r.id}.webp" alt=""><section><small>${r.location}</small><h1 tabindex="-1">${r.name}</h1><b>Archived · Closed ${r.date}</b><p>${r.note}</p><h2>Before applying</h2><p>Find a current call in the IIT Roorkee directory. Confirm branch access, grade requirements and semester costs, then check course approval with your department.</p><a class="apply" href="https://ir.iitr.ac.in/OutboundStudents" target="_blank" rel="noopener">Check official calls ↗</a></section></div>`
- page.querySelector('button').onclick=()=>history.state?.fromGrid?history.back():location.hash=''
+ renderUniversity(page,r)
  scrollTo(0,0);page.querySelector('h1').focus({preventScroll:true})
 }
 history.scrollRestoration='manual';window.onpopstate=route;route()

@@ -1,6 +1,11 @@
 @font-face{font-family:'Commissioner';src:url('../../public/fonts/commissioner.ttf');font-weight:400 700;font-display:swap}
 @font-face{font-family:'IBM Plex Sans';src:url('../../public/fonts/ibm-plex-sans.ttf');font-weight:400 700;font-display:swap}
-:root{--ink:var(--amur-text-heading);--action:var(--amur-button-primary);--line:#dedee9;--muted:var(--amur-text-secondary);--round:var(--s-radius-control);--card:var(--s-radius-card)}
+:root{
+ --amur-type-source-family-editorial:"Commissioner",sans-serif;
+ --amur-type-source-family-functional:"IBM Plex Sans",sans-serif;
+ --amur-type-heading-page-weight:620;
+ --amur-type-story-hero-weight:620;
+ --ink:var(--amur-text-heading);--action:var(--amur-button-primary);--line:#dedee9;--muted:var(--amur-text-secondary);--round:var(--s-radius-control);--card:var(--s-radius-card)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{overflow-x:clip;margin:0;color:var(--amur-text-body);background:var(--amur-surface-card);font:16px/1.45 var(--amur-type-reading-body-family)}

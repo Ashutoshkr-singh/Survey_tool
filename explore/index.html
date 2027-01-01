@@ -1,16 +1,15 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Explore 11 past IIT Roorkee exchange calls, compare university information and save a shortlist on this device."><link rel="icon" type="image/svg+xml" href="public/explore/wing.svg"><title>Explore universities · Amur</title>
-<link rel="stylesheet" href="src/styles/amur.css"><link rel="stylesheet" href="src/styles/explore.css"><link rel="stylesheet" href="src/styles/discovery.css"><link rel="stylesheet" href="src/styles/atlas.css"><script defer src="src/coastlines.js"></script><script defer src="src/atlas.js"></script><script defer src="src/explore.js"></script><script src="src/journey.js" defer></script></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Explore universities · Amur</title>
+<link rel="stylesheet" href="src/styles/amur.css"><link rel="stylesheet" href="src/styles/explore.css"><link rel="stylesheet" href="src/styles/discovery.css"><link rel="stylesheet" href="src/styles/atlas.css"><script defer src="src/coastlines.js"></script><script defer src="src/atlas.js"></script><link rel="stylesheet" href="src/styles/university.css"><link rel="stylesheet" href="src/styles/course-map.css"><script defer src="src/course-catalog.js"></script><script defer src="src/course-map.js"></script><script defer src="src/university-info.js"></script><script defer src="src/university.js"></script><script defer src="src/explore.js"></script><script src="src/journey.js" defer></script></head>
 <body><header class="mast">
 <nav class="amur-wrap" aria-label="Main">
-  <a class="wing" href="index.html" aria-label="Amur home"><img src="public/explore/wing.svg" alt=""></a>
+  <div class="u-left"><a class="u-back expand-pill" id="nav-explore" href="index.html" aria-label="Back to Explore" hidden>
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span><b>Back</b></span>
+  </a>
+  <a class="wing expand-pill" href="index.html" aria-label="Amur home"><img src="public/explore/wing.svg" alt=""><span><b>Amur</b></span></a></div>
   <div class="nav-glass">
   <a class="nav-action expand-pill" id="nav-home" href="index.html" aria-label="Home">
     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
     <span><b>Home</b></span>
-  </a>
-  <a class="nav-action expand-pill" id="nav-explore" href="index.html" aria-label="Explore" hidden>
-    <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m16.3 7.7-2.6 6-6 2.6 2.6-6z" fill="currentColor" stroke-width="1.2"/></svg>
-    <span><b>Explore</b></span>
   </a>
   <button class="nav-action expand-pill" id="login" aria-label="Sign in" aria-haspopup="dialog">
     <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="7.4" r="4"/><path d="M4.5 20.5v-1a5 5 0 0 1 5-5h5a5 5 0 0 1 5 5v1"/></svg>
@@ -52,8 +51,8 @@
   <div class="choices"><div id="sections"></div><div id="settings"></div></div>
   <div class="bar"><button id="reset">Clear all</button><button id="apply" class="apply"></button></div>
 </dialog>
-<div class="amur-wrap"><div class="summary"><strong id="count" role="status"></strong><span>Past IIT Roorkee calls</span><button id="about" aria-label="About these records"></button><button id="checkInfo" hidden aria-controls="checkText"></button><div id="checkText" popover></div></div>
-<div id="results"></div><div id="pager" role="navigation" aria-label="Results pages" hidden></div></div></section><article hidden class="amur-wrap" id="record"></article></main>
+<div class="amur-wrap"><div class="summary"><strong id="count" role="status"></strong><span>Past IIT Roorkee calls</span><button id="about" aria-label="About these records"></button><button id="checkInfo" hidden aria-controls="checkText"></button><div id="checkText" popover></div><button id="saved-view" aria-pressed="false" aria-label="Saved universities"></button></div>
+<div id="results"></div><div id="pager" role="navigation" aria-label="Results pages" hidden></div></div></section><article hidden id="record"></article></main>
 <div id="feedback" role="status" aria-live="polite"></div>
 <footer class="travel">
  <div class="amur-wrap">

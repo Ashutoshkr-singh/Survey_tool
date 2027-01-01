@@ -168,7 +168,7 @@ function softwareEarth(node,img){
  },dispose(){}}
 }
 let earthDots
-function mountAtlas(root,rows,open){
+function mountAtlas(root,rows,open,returnId){
  const atlas=document.createElement('div')
  atlas.className='atlas'
  atlas.innerHTML=`<div class="routes"></div>
@@ -414,6 +414,6 @@ function mountAtlas(root,rows,open){
   else toLat=limit(toLat+(e.key==='ArrowUp'?10:-10))
   request()
  }
- resize();choose(routes[0],true)
+ resize();choose(routes.find(a=>a.r.id===returnId)??routes[0],true)
  return ()=>{disposed=true;renderer?.dispose();observer.disconnect();cancelAnimationFrame(frame)}
 }

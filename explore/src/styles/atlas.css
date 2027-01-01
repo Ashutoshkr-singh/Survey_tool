@@ -257,3 +257,36 @@ html{scrollbar-gutter:stable}
 @media(prefers-reduced-motion:no-preference){
  .call[open] .call-info{animation:picture .18s ease-out}
 }
+
+/* Keep collection controls next to the count at every width. */
+#directory .summary{flex-wrap:wrap;row-gap:8px;padding-block:18px}
+#directory #about{min-width:34px;min-height:38px;justify-content:center;margin-inline:-6px}
+#saved-view{margin-left:auto;gap:7px;min-height:42px;padding:0 14px;border-radius:12px;background:var(--soft,#f4f4fc);font-size:14px;font-weight:550;color:var(--action)}
+#saved-view svg{width:17px;height:17px}
+#saved-view[aria-pressed=true]{color:white;background:var(--action)}
+#saved-view[aria-pressed=true] svg{fill:currentColor}
+#saved-view:hover{background:#e4e4f8;color:var(--ink)}
+.call-note{margin:0;color:var(--muted);font-size:15px;line-height:1.55;text-wrap:pretty}
+#directory .save{width:42px;height:42px}
+#directory .call summary{min-height:48px;font-size:14px}
+#settings h3+small{display:block;margin:0 0 14px;font-size:14px;line-height:1.5;color:var(--muted)}
+#directory .surface .card>a:focus-visible{outline-offset:-3px;border-radius:var(--card)}
+@media(max-width:540px){
+ #directory .summary>span{display:none}
+ #saved-view{padding:0 10px;font-size:13px;gap:5px}
+ #directory .summary{padding-block:12px}
+ #directory .save{width:44px;height:44px}
+ #directory #find:not(.empty) span{font-size:15px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #saved-view,.save{transition:color .16s,background .16s}
+ .call[open] .call-info{animation:reveal-note .2s ease-out}
+}
+@keyframes reveal-note{from{opacity:0;transform:translateY(-4px)}}
+
+#filterTitle{margin:0;line-height:1.25}
+.sheet .dismiss{width:40px;height:40px}
+@media(max-width:600px){
+ #spot,#refinement{width:calc(100% - 24px);max-height:calc(100dvh - 28px);margin:14px auto auto}
+ #settings input:not([type=range]){font-size:16px}
+}
